@@ -1,0 +1,6 @@
+{{- if not .desktop }}
+.config/ghostty
+{{- end }}
+{{- if ne .chezmoi.os "darwin" }}
+Library
+{{- end }}

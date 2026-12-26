@@ -1,0 +1,40 @@
+#!/bin/sh
+# Small status-bar helpers for ~/.tmux.conf. Each prints one short fragment
+# and prints nothing when it has nothing to say.
+#
+#   dot-tmux-status online
+#   dot-tmux-status battery <ok-colour> <mid-colour> <low-colour> <empty-colour>
+
+case "${1:-}" in
+online)
+    # One ping with a one-second limit; the flag for that differs by platform.
+    if [ "$(uname -s)" = Darwin ]; then limit=-t; else limit=-w; fi
+    if ping -c 1 "$limit" 1 1.1.1.1 >/dev/null 2>&1; then printf '\342\234\224'; else printf '\342\234\230'; fi
+    ;;
+battery)
+    ok=${2:-green} mid=${3:-yellow} low=${4:-red} empty=${5:-brightblack}
+    pct=
+    if command -v pmset >/dev/null 2>&1; then
+        pct=$(pmset -g batt 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
+    else
+        for f in /sys/class/power_supply/BAT*/capacity; do
+            [ -r "$f" ] && pct=$(cat "$f") && break
+        done
+    fi
+    [ -n "$pct" ] || exit 0          # desktops and servers: no battery, no output
+    colour=$ok
+    [ "$pct" -lt 50 ] && colour=$mid
+    [ "$pct" -lt 20 ] && colour=$low
+    filled=$((pct / 10)) on='' off='' i=0
+    while [ "$i" -lt 10 ]; do
+        if [ "$i" -lt "$filled" ]; then on="${on}\342\226\240"; else off="${off}\342\226\240"; fi
+        i=$((i + 1))
+    done
+    # shellcheck disable=SC2059  # the bar is built from octal escapes on purpose
+    printf "#[fg=%s]${on}#[fg=%s]${off} #[fg=%s]%s%%" "$colour" "$empty" "$colour" "$pct"
+    ;;
+*)
+    echo "usage: dot-tmux-status online | battery <ok> <mid> <low> <empty>" >&2
+    exit 2
+    ;;
+esac

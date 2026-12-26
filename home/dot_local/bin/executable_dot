@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# dot: one command for living with these dotfiles.
+#
+#   dot apply      apply the dotfiles to this machine (safe to repeat)
+#   dot update     pull the latest version, refresh plugins, then apply
+#   dot diff       show what apply would change, without changing anything
+#   dot edit FILE  edit a managed file, then apply it
+#   dot doctor     check this machine's setup
+#   dot macos      apply the optional macOS system preferences
+#   dot cd         open a shell in the dotfiles repository
+set -u
+
+PATH="$HOME/.local/bin:$PATH"
+for brew in /opt/homebrew/bin /usr/local/bin /home/linuxbrew/.linuxbrew/bin; do
+    [ -x "$brew/brew" ] && PATH="$brew:$PATH"
+done
+
+if ! command -v chezmoi >/dev/null 2>&1; then
+    echo "dot: chezmoi is not installed. Run the install command from the README." >&2
+    exit 1
+fi
+
+source_dir=$(chezmoi source-path 2>/dev/null) || {
+    echo "dot: chezmoi has no source directory yet. Run the install command from the README." >&2
+    exit 1
+}
+# shellcheck source=../share/dotfiles/ui.sh
+. "$source_dir/dot_local/share/dotfiles/ui.sh"
+
+backup_root="$HOME/.dotfiles-backup"
+
+# Print one line per file that apply would write, backing up anything that
+# is already there and was not written by a previous apply.
+plan_and_backup() {
+    local status path target stamp backup count=0 backed=0
+    stamp=$(date +%Y-%m-%d-%H%M%S)
+    backup="$backup_root/$stamp"
+
+    ui_header "Dotfiles"
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        status=${line:0:2}
+        path=${line:3}
+        target="$HOME/$path"
+        count=$((count + 1))
+        # Keep a copy of anything apply is about to replace that chezmoi did
+        # not put there itself: a file it has never written, or one edited
+        # by hand since (first status column).
+        if { [ -f "$target" ] || [ -L "$target" ]; } && [ "${status:1:1}" != D ] &&
+            { [ "${status:0:1}" != ' ' ] || [ -z "$(chezmoi state get --bucket=entryState --key="$target" 2>/dev/null)" ]; }; then
+            mkdir -p "$backup/$(dirname "$path")"
+            cp -RP "$target" "$backup/$path"
+            backed=$((backed + 1))
+            ui_warn "~/$path existed" "backed up to ~${backup#"$HOME"}"
+        else
+            ui_ok "~/$path"
+        fi
+    done < <(chezmoi status --exclude=scripts,externals,dirs 2>/dev/null)
+
+    [ "$count" = 0 ] && ui_ok "up to date"
+    return 0
+}
+
+summary() {
+    local started=$1 rc=$2 warnings failures elapsed took
+    warnings=$(grep -c '^W' "$DOT_STATUS_FILE" 2>/dev/null || true)
+    failures=$(grep -c '^F' "$DOT_STATUS_FILE" 2>/dev/null || true)
+    rm -f "$DOT_STATUS_FILE"
+    elapsed=$((SECONDS - started))
+    if [ "$elapsed" -ge 60 ]; then took="$((elapsed / 60))m $((elapsed % 60))s"; else took="${elapsed}s"; fi
+
+    local detail=''
+    [ "${warnings:-0}" -gt 0 ] && detail="$warnings warning$([ "$warnings" = 1 ] || echo s)"
+    [ "${failures:-0}" -gt 0 ] && detail="${detail:+$detail, }$failures failure$([ "$failures" = 1 ] || echo s)"
+
+    printf '\n'
+    if [ "$rc" != 0 ]; then
+        printf '%sStopped after %s%s  %schezmoi reported an error above. Fix it and run: dot apply%s\n' \
+            "$ui_c_fail" "$took" "$ui_c_off" "$ui_c_dim" "$ui_c_off"
+    else
+        printf '%sDone in %s%s%s%s%s\n' "$ui_c_done" "$took" "$ui_c_off" "$ui_c_dim" "${detail:+  $detail.}" "$ui_c_off"
+    fi
+}
+
+cmd_apply() {
+    local started=$SECONDS rc=0
+    DOT_STATUS_FILE=$(mktemp "${TMPDIR:-/tmp}/dot-status.XXXXXX")
+    export DOT_STATUS_FILE
+
+    bash "$source_dir/.chezmoiscripts/run_before_00-migrate.sh"
+    plan_and_backup
+    # --force: never stop to ask; anything it replaces was backed up above.
+    chezmoi apply --force "$@" || rc=$?
+    summary "$started" "$rc"
+    return "$rc"
+}
+
+cmd_update() {
+    ui_header "Update"
+    if [ -d "$(chezmoi execute-template '{{ .chezmoi.workingTree }}')/.git" ]; then
+        ui_run "latest dotfiles" chezmoi git -- pull --ff-only --quiet ||
+            ui_note "continuing with the version already on this machine"
+    fi
+    # the repository may have moved the source directory or this script
+    source_dir=$(chezmoi source-path)
+    cmd_apply --refresh-externals=always
+}
+
+cmd_doctor() {
+    local tool
+    ui_header "Tools"
+    for tool in zsh git tmux vim fzf zoxide eza bat rg fd delta gh jq; do
+        if ui_has "$tool"; then ui_ok "$tool"; else ui_warn "$tool" "not installed"; fi
+    done
+
+    ui_header "Setup"
+    case "${SHELL:-}" in
+        */zsh) ui_ok "login shell is zsh" ;;
+        *) ui_warn "login shell is ${SHELL:-unknown}" "run: chsh -s $(command -v zsh || echo zsh)" ;;
+    esac
+    if [ -r "$HOME/.config/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then ui_ok "zsh plugins"; else ui_warn "zsh plugins" "missing; run: dot update"; fi
+    if [ -n "$(git config --global --includes user.email 2>/dev/null)" ]; then
+        ui_ok "git identity: $(git config --global --includes user.name) <$(git config --global --includes user.email)>"
+    else
+        ui_warn "git identity not set" "add name and email to ~/.gitconfig.local"
+    fi
+    if ls "$HOME"/.ssh/id_*.pub >/dev/null 2>&1; then ui_ok "SSH key"; else ui_warn "SSH key" "none found"; fi
+    case "${COLORTERM:-}" in
+        truecolor | 24bit) ui_ok "terminal shows exact colours" ;;
+        *) ui_warn "terminal does not report exact colour support" "using the nearest 256 colours" ;;
+    esac
+    if [ -z "$(chezmoi status --exclude=scripts,externals 2>/dev/null)" ]; then
+        ui_ok "dotfiles are up to date"
+    else
+        ui_warn "dotfiles differ from the repository" "see: dot diff"
+    fi
+    printf '\n'
+}
+
+cmd_macos() {
+    if [ "$(uname -s)" != Darwin ]; then
+        echo "dot macos: this is not macOS" >&2
+        return 1
+    fi
+    bash "$(chezmoi execute-template '{{ .chezmoi.workingTree }}')/scripts/macos-defaults.sh"
+}
+
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+
+command=${1:-help}
+[ $# -gt 0 ] && shift
+case "$command" in
+    apply) cmd_apply "$@" ;;
+    update) cmd_update ;;
+    diff) chezmoi diff "$@" ;;
+    edit) chezmoi edit --apply "$@" ;;
+    doctor) cmd_doctor ;;
+    macos) cmd_macos ;;
+    cd) chezmoi cd ;;
+    help | -h | --help) usage ;;
+    *)
+        echo "dot: unknown command '$command'" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

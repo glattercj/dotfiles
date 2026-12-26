@@ -1,0 +1,15 @@
+# Read by every zsh, including scripts: keep it small and quiet.
+
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+
+export EDITOR=vim
+export VISUAL=vim
+[[ -n $LANG ]] || export LANG=en_US.UTF-8
+
+# Debian/Ubuntu run compinit from /etc/zsh/zshrc; ours runs later, once.
+skip_global_compinit=1
+
+typeset -U path
+path=("$HOME/.local/bin" "$HOME/bin" $path)

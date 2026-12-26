@@ -1,0 +1,20 @@
+{{- /* Machine-local settings. Generated once per machine by `chezmoi init`;
+       nothing here is committed. Identity is read from any git config that
+       already exists so the install never has to ask. */ -}}
+{{- $name := "" -}}
+{{- $email := "" -}}
+{{- if lookPath "git" -}}
+{{-   $name = output "sh" "-c" "git config --global --includes user.name 2>/dev/null || true" | trim -}}
+{{-   $email = output "sh" "-c" "git config --global --includes user.email 2>/dev/null || true" | trim -}}
+{{- end -}}
+{{- $desktop := false -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{-   $desktop = true -}}
+{{- else if or (env "DISPLAY") (env "WAYLAND_DISPLAY") -}}
+{{-   $desktop = true -}}
+{{- end -}}
+[data]
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}
+    # true on machines with a screen: adds the terminal app, font and clipboard tools
+    desktop = {{ $desktop }}

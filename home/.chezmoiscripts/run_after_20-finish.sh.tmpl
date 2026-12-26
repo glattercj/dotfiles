@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Finishing steps that are cheap to check, so they run on every apply and
+# print only when they change something or need attention.
+set -u
+
+# shellcheck source=/dev/null
+. "{{ .chezmoi.sourceDir }}/dot_local/share/dotfiles/ui.sh"
+
+lines=()
+say() { lines+=("$1"$'\t'"$2"$'\t'"${3:-}"); }
+
+mkdir -p "$HOME/.local/bin"
+
+# Debian and Ubuntu ship bat and fd under other names.
+for pair in batcat:bat fdfind:fd; do
+    from=${pair%%:*} to=${pair##*:}
+    if ! ui_has "$to" && ui_has "$from" && [ ! -e "$HOME/.local/bin/$to" ]; then
+        ln -s "$(command -v "$from")" "$HOME/.local/bin/$to" && say ok "$to → $from"
+    fi
+done
+PATH="$HOME/.local/bin:$PATH"
+
+# One SSH key per machine; never copied between machines, never committed.
+if ui_has ssh-keygen && ! ls "$HOME"/.ssh/id_*.pub >/dev/null 2>&1; then
+    mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+    if ssh-keygen -q -t ed25519 -N '' -C "$(id -un)@$(hostname -s 2>/dev/null || hostname)" -f "$HOME/.ssh/id_ed25519" </dev/null; then
+        say ok "SSH key created for this machine" "add it to GitHub: gh ssh-key add ~/.ssh/id_ed25519.pub"
+    else
+        say fail "SSH key"
+    fi
+fi
+
+# zsh as the login shell.
+zsh_path=$(command -v zsh 2>/dev/null || true)
+current_shell=${SHELL:-}
+if ui_has getent; then
+    current_shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)
+elif ui_has dscl; then
+    current_shell=$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | awk '{print $2}')
+fi
+if [ -z "$zsh_path" ]; then
+    say warn "zsh is not installed" "bash is configured with the same look"
+elif [ "${current_shell##*/}" != zsh ]; then
+    if [ "$(id -u)" = 0 ]; then
+        chsh -s "$zsh_path" >/dev/null 2>&1
+    elif sudo -n true 2>/dev/null; then
+        sudo chsh -s "$zsh_path" "$(id -un)" >/dev/null 2>&1
+    else
+        false
+    fi && say ok "Default shell → zsh" ||
+        say warn "Default shell is still ${current_shell##*/}" "run: chsh -s $zsh_path"
+fi
+
+# Build zsh's completion cache now so the first terminal opens quickly.
+if [ -n "$zsh_path" ] && ! ls "${XDG_CACHE_HOME:-$HOME/.cache}"/zsh/zcompdump-* >/dev/null 2>&1; then
+    "$zsh_path" -ic exit >/dev/null 2>&1 </dev/null || true
+    "$zsh_path" -ic exit >/dev/null 2>&1 </dev/null || true
+fi
+
+# Git needs to know who you are.
+if ui_has git && [ -z "$(git config --global --includes user.email 2>/dev/null)" ]; then
+    say warn "Git identity not set" "add your name and email to ~/.gitconfig.local"
+fi
+
+if [ "${#lines[@]}" -gt 0 ]; then
+    ui_header "Shell"
+    for line in "${lines[@]}"; do
+        IFS=$'\t' read -r kind text detail <<<"$line"
+        "ui_$kind" "$text" "$detail"
+    done
+fi
+exit 0

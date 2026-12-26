@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Install packages. chezmoi reruns this only when the rendered script
+# changes, which happens when the package lists in .chezmoidata change.
+# packages: {{ .packages | toJson | sha256sum }}
+set -u
+
+# shellcheck source=/dev/null
+. "{{ .chezmoi.sourceDir }}/dot_local/share/dotfiles/ui.sh"
+
+ui_header "Packages"
+
+if [ -n "${DOT_SKIP_PACKAGES:-}" ]; then
+    ui_note "skipped (DOT_SKIP_PACKAGES is set)"
+    exit 0
+fi
+
+{{ if eq .chezmoi.os "darwin" -}}
+# -- macOS: Homebrew -----------------------------------------------------------
+
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+done
+
+if ! ui_has brew; then
+    install_homebrew() {
+        NONINTERACTIVE=1 /bin/bash -c \
+            "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    }
+    # Homebrew's installer needs administrator rights once.
+    if ! sudo -n true 2>/dev/null && [ -r /dev/tty ]; then
+        ui_note "Homebrew needs your password once"
+        sudo -v </dev/tty || true
+    fi
+    if ! ui_run "Homebrew" install_homebrew; then
+        ui_note "install Homebrew from https://brew.sh, then run: dot apply"
+        exit 0
+    fi
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        [ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+    done
+else
+    ui_ok "Homebrew"
+fi
+
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
+
+brew_has() { # brew_has formula|cask name
+    brew list "--$1" "$2" >/dev/null 2>&1
+}
+
+{{ range .packages.brew -}}
+if brew_has formula {{ . | quote }}; then ui_ok {{ . | quote }}; else ui_run {{ . | quote }} brew install --formula {{ . | quote }} || true; fi
+{{ end -}}
+{{ if .desktop -}}
+{{ range .packages.cask -}}
+if brew_has cask {{ . | quote }}; then ui_ok {{ . | quote }}; else ui_run {{ . | quote }} brew install --cask {{ . | quote }} || true; fi
+{{ end -}}
+{{ end -}}
+
+{{ else if eq .chezmoi.os "linux" -}}
+# -- Linux: apt, dnf or pacman -------------------------------------------------
+
+sudo=''
+if [ "$(id -u)" != 0 ]; then
+    if ! ui_has sudo; then
+        ui_warn "packages skipped" "no root access; the configuration works with whatever is installed"
+        exit 0
+    elif sudo -n true 2>/dev/null; then
+        sudo='sudo'
+    elif [ -r /dev/tty ] && sudo -v </dev/tty 2>/dev/null; then
+        sudo='sudo'
+    else
+        ui_warn "packages skipped" "no root access; the configuration works with whatever is installed"
+        exit 0
+    fi
+fi
+
+if ui_has apt-get; then
+    export DEBIAN_FRONTEND=noninteractive
+    pkgs=({{ range .packages.apt }}{{ . | quote }} {{ end }}{{ if .desktop }}{{ range .packages.apt_desktop }}{{ . | quote }} {{ end }}{{ end }})
+    is_installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
+    install() { $sudo apt-get install -y --no-install-recommends "$1"; }
+    ui_run "package index" $sudo apt-get update || true
+elif ui_has dnf; then
+    pkgs=({{ range .packages.dnf }}{{ . | quote }} {{ end }}{{ if .desktop }}{{ range .packages.dnf_desktop }}{{ . | quote }} {{ end }}{{ end }})
+    is_installed() { rpm -q "$1" >/dev/null 2>&1; }
+    install() { $sudo dnf install -y "$1"; }
+elif ui_has pacman; then
+    pkgs=({{ range .packages.pacman }}{{ . | quote }} {{ end }}{{ if .desktop }}{{ range .packages.pacman_desktop }}{{ . | quote }} {{ end }}{{ end }})
+    is_installed() { pacman -Qi "$1" >/dev/null 2>&1; }
+    install() { $sudo pacman -S --noconfirm --needed "$1"; }
+    ui_run "package index" $sudo pacman -Sy || true
+else
+    ui_warn "packages skipped" "no supported package manager (apt, dnf, pacman)"
+    exit 0
+fi
+
+for pkg in "${pkgs[@]}"; do
+    if is_installed "$pkg"; then
+        ui_ok "$pkg"
+    else
+        ui_run "$pkg" install "$pkg" || true
+    fi
+done
+{{ end -}}
+
+exit 0

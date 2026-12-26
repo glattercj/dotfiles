@@ -1,0 +1,69 @@
+# shellcheck shell=bash
+# bash, for machines where zsh is not available. Same look, fewer features.
+# Machine-specific settings go in ~/.bashrc.local.
+
+case $- in *i*) ;; *) return ;; esac
+
+export EDITOR=vim VISUAL=vim
+export LESS='-R -i -X -F'
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
+
+HISTCONTROL=ignoreboth
+HISTSIZE=100000
+HISTFILESIZE=100000
+shopt -s histappend checkwinsize cdspell 2>/dev/null
+shopt -s autocd globstar 2>/dev/null
+
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias c='clear'
+alias e='${EDITOR:-vim}'
+alias g='git'
+alias q='exit'
+alias gs='git status'
+alias ga='git add'
+alias gb='git branch'
+alias gc='git commit'
+alias gd='git diff'
+alias gco='git checkout'
+alias gpu='git push'
+alias gpl='git pull'
+if ls --color=auto -d . >/dev/null 2>&1; then alias ls='ls --color=auto'; else export CLICOLOR=1; fi
+alias ll='ls -lh'
+alias la='ls -lAh'
+
+mkd() { [ $# -gt 0 ] && mkdir -p -- "$@" && cd -- "$1" || return; }
+
+# -- prompt: same layout and colours as the zsh one -----------------------------
+
+if [ "${COLORTERM:-}" = truecolor ] || [ "${COLORTERM:-}" = 24bit ]; then
+    _c_blue='\[\e[38;2;102;217;239m\]' _c_purple='\[\e[38;2;174;129;255m\]'
+    _c_green='\[\e[38;2;166;226;46m\]' _c_red='\[\e[38;2;249;38;114m\]'
+    _c_yellow='\[\e[38;2;230;219;116m\]'
+else
+    _c_blue='\[\e[38;5;81m\]' _c_purple='\[\e[38;5;141m\]'
+    _c_green='\[\e[38;5;148m\]' _c_red='\[\e[38;5;197m\]'
+    _c_yellow='\[\e[38;5;186m\]'
+fi
+_c_off='\[\e[0m\]'
+
+_dot_prompt() {
+    local status=$? who='' branch='' mark
+    history -a
+    if [ -n "${SSH_CONNECTION:-}" ] || [ "$EUID" = 0 ] || [ -e /.dockerenv ]; then
+        who="${_c_yellow}\u@\h${_c_off}  "
+    fi
+    branch=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
+    [ -n "$branch" ] && branch="  ${_c_purple}${branch}${_c_off}"
+    if [ "$status" = 0 ]; then mark=$_c_green; else mark=$_c_red; fi
+    PS1="\n${who}${_c_blue}\w${_c_off}${branch}\n${mark}❯${_c_off} "
+}
+PROMPT_COMMAND=_dot_prompt
+PS2='… '
+
+if command -v fzf >/dev/null 2>&1; then eval "$(fzf --bash 2>/dev/null)"; fi
+if command -v zoxide >/dev/null 2>&1; then eval "$(zoxide init bash)"; fi
+
+# shellcheck disable=SC1091
+[ -r "$HOME/.bashrc.local" ] && . "$HOME/.bashrc.local"

@@ -1,0 +1,168 @@
+" vim. Managed by chezmoi; machine-specific additions go in ~/.vimrc.local.
+" Plugins are native packages under ~/.vim/pack, downloaded by chezmoi.
+
+set nocompatible
+syntax on
+filetype plugin indent on
+
+" -- editing -------------------------------------------------------------------
+
+set autoindent smartindent
+set backspace=indent,eol,start
+set expandtab tabstop=4 softtabstop=4 shiftwidth=4
+set encoding=utf-8 nobomb
+set nojoinspaces
+set nostartofline
+set virtualedit=all
+set clipboard=unnamed
+if has('unnamedplus')
+    set clipboard+=unnamedplus
+endif
+autocmd FileType html,css,javascript,json,yaml setlocal softtabstop=2 shiftwidth=2 tabstop=2
+
+" -- search --------------------------------------------------------------------
+
+set hlsearch incsearch
+set ignorecase smartcase
+set magic
+
+" -- interface -----------------------------------------------------------------
+
+set laststatus=2
+set lazyredraw
+set listchars=tab:▸\ ,trail:·,eol:↴,nbsp:_
+set mousehide
+set noerrorbells visualbell t_vb=
+set report=0
+set scrolloff=5
+set shortmess=aoOAItTW
+set showcmd showmode
+set spelllang=en_us
+set synmaxcol=2500
+set ttyfast
+set wildmenu
+set winminheight=0
+set history=5000
+set updatetime=250
+
+" -- files kept out of the way -------------------------------------------------
+
+set backupdir=~/.vim/backups
+set backupskip=/tmp/*,/private/tmp/*
+set directory=~/.vim/swaps
+set undodir=~/.vim/undos
+set undofile
+
+" -- colours (Monokai on the terminal's own dark background) -------------------
+
+set background=dark
+if has('termguicolors') && ($COLORTERM ==# 'truecolor' || $COLORTERM ==# '24bit')
+    " let vim send exact colours inside tmux as well
+    let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
+    let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
+    set termguicolors
+endif
+" Keep the theme's colours but let the terminal's background show through.
+augroup dot_transparent_background
+    autocmd!
+    autocmd ColorScheme * highlight Normal guibg=NONE ctermbg=NONE
+        \ | highlight NonText guibg=NONE ctermbg=NONE
+        \ | highlight EndOfBuffer guibg=NONE ctermbg=NONE
+        \ | highlight LineNr guibg=NONE ctermbg=NONE
+        \ | highlight SignColumn guibg=NONE ctermbg=NONE
+augroup END
+silent! colorscheme monokai
+
+" Show trailing whitespace
+match ErrorMsg '\s\+$'
+
+" -- functions -----------------------------------------------------------------
+
+function! StripTrailingWhitespaces()
+    let searchHistory = @/
+    let cursorLine = line('.')
+    let cursorColumn = col('.')
+    %s/\s\+$//e
+    let @/ = searchHistory
+    call cursor(cursorLine, cursorColumn)
+endfunction
+
+function! ToggleRelativeLineNumbers()
+    if &relativenumber
+        set norelativenumber number
+    else
+        set relativenumber
+    endif
+endfunction
+
+" Centre the current window as the middle of the screen.
+function! CenterPane()
+    lefta vnew
+    wincmd w
+    exec 'vertical resize ' . string(&columns * 0.75)
+endfunction
+
+augroup strip_trailing_whitespaces
+    autocmd!
+    autocmd BufWritePre * if index(['markdown', 'mkd.markdown', 'diff'], &ft) < 0 | call StripTrailingWhitespaces() | endif
+augroup END
+
+" -- keys ----------------------------------------------------------------------
+
+let mapleader = ','
+
+nmap <leader>* :%s/\<<C-r><C-w>\>//<Left>
+map  <leader>cs <Esc>:noh<CR>
+nmap <leader>l :set list!<CR>
+nmap <leader>n :call ToggleRelativeLineNumbers()<CR>
+nmap <leader>ws :call StripTrailingWhitespaces()<CR>
+nnoremap <leader>rtw :%s/\s\+$//e<CR>
+nnoremap <leader>cp :call CenterPane()<CR>
+map  <leader>c :set cursorline! cursorcolumn!<CR>
+
+" paste mode
+nnoremap <F8> :set invpaste paste?<CR>
+set pastetoggle=<F8>
+
+" window movement
+map <C-h> <C-w>h
+map <C-j> <C-w>j
+map <C-k> <C-w>k
+map <C-l> <C-w>l
+
+map <C-g> :set invnumber<CR>
+map <C-m> :make<CR>
+nnoremap <C-c> :noh<CR><Esc>
+
+" -- plugins -------------------------------------------------------------------
+
+map <C-n> :NERDTreeToggle<CR>
+
+" Honour .editorconfig files (ships with vim 9.0.1799 and later)
+silent! packadd! editorconfig
+
+" Markdown: no folding, highlight front matter and fenced code blocks
+let g:vim_markdown_folding_disabled = 1
+let g:vim_markdown_frontmatter = 1
+let g:vim_markdown_toml_frontmatter = 1
+let g:vim_markdown_json_frontmatter = 1
+let g:vim_markdown_strikethrough = 1
+let g:vim_markdown_new_list_item_indent = 2
+let g:vim_markdown_fenced_languages = ['sh=bash', 'shell=bash', 'zsh=bash', 'js=javascript', 'ts=typescript', 'py=python', 'yml=yaml', 'viml=vim']
+
+" fzf: use whichever copy of its vim plugin the system package provides
+for s:dir in ['/opt/homebrew/opt/fzf', '/usr/local/opt/fzf', '/usr/share/doc/fzf/examples', '/usr/share/vim/vimfiles', expand('~/.fzf')]
+    if filereadable(s:dir . '/plugin/fzf.vim')
+        execute 'set rtp+=' . s:dir
+        nnoremap <leader>f :Files<CR>
+        nnoremap <leader>b :Buffers<CR>
+        nnoremap <leader>g :Rg<CR>
+        break
+    endif
+endfor
+
+" -- this machine only ---------------------------------------------------------
+
+if filereadable(expand('~/.vimrc.local'))
+    source ~/.vimrc.local
+endif

@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          shellcheck -x install.sh scripts/*.sh tests/*.sh \
+            home/dot_local/bin/executable_dot \
+            home/dot_local/share/dotfiles/ui.sh \
+            home/.chezmoiscripts/*.sh \
+            home/dot_bashrc home/dot_bash_profile
+      - name: zsh syntax
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+          for f in home/dot_zshrc home/dot_zshenv home/dot_zprofile home/dot_config/zsh/*.zsh; do
+            zsh -n "$f"
+          done
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [root, user]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install twice in a container
+        run: tests/linux.sh ubuntu:24.04 ${{ matrix.mode }}
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install twice
+        env:
+          DOTFILES_REPO: file://${{ github.workspace }}
+          DOT_SKIP_PACKAGES: "1"
+        run: |
+          bash install.sh
+          bash install.sh | tee second.log
+          grep -q "up to date" second.log
+          ! grep -q "✖" second.log
+      - name: zsh starts cleanly
+        run: |
+          errors=$(zsh -ic exit 2>&1 | grep -v "can't change option: zle" || true)
+          test -z "$errors" || { echo "$errors"; exit 1; }

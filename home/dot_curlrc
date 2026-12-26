@@ -1,0 +1,10 @@
+# curl defaults
+
+# Give up connecting after a minute
+connect-timeout = 60
+
+# Follow redirects
+location
+
+# Show errors even when silent
+show-error

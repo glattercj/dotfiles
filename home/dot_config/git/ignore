@@ -1,0 +1,10 @@
+# Ignored in every repository on this machine.
+.DS_Store
+*.swp
+*.swo
+*.swn
+*~
+.idea/
+.vscode/
+.direnv/
+.env.local

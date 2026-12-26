@@ -1,0 +1,9 @@
+# This machine only: never committed, never overwritten by `dot apply`.
+[user]
+{{- if and .name .email }}
+    name = {{ .name }}
+    email = {{ .email }}
+{{- else }}
+    # name = Your Name
+    # email = you@example.com
+{{- end }}

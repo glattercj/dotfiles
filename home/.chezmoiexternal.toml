@@ -1,0 +1,104 @@
+# Third-party code is downloaded at install time and refreshed weekly,
+# never committed to this repository.
+
+# -- zsh -----------------------------------------------------------------------
+
+[".config/zsh/plugins/zsh-autosuggestions"]
+    type = "archive"
+    url = "https://github.com/zsh-users/zsh-autosuggestions/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".config/zsh/plugins/zsh-syntax-highlighting"]
+    type = "archive"
+    url = "https://github.com/zsh-users/zsh-syntax-highlighting/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".config/zsh/plugins/fzf-tab"]
+    type = "archive"
+    url = "https://github.com/Aloxaf/fzf-tab/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+# -- tmux ----------------------------------------------------------------------
+
+[".tmux/plugins/tmux-resurrect"]
+    type = "archive"
+    url = "https://github.com/tmux-plugins/tmux-resurrect/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".tmux/plugins/tmux-continuum"]
+    type = "archive"
+    url = "https://github.com/tmux-plugins/tmux-continuum/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".tmux/plugins/tmux-open"]
+    type = "archive"
+    url = "https://github.com/tmux-plugins/tmux-open/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".tmux/plugins/tmux-yank"]
+    type = "archive"
+    url = "https://github.com/tmux-plugins/tmux-yank/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+# -- vim (native packages, no plugin manager) ----------------------------------
+
+[".vim/pack/plugins/start/vim-monokai"]
+    type = "archive"
+    url = "https://github.com/crusoexia/vim-monokai/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/vim-fugitive"]
+    type = "archive"
+    url = "https://github.com/tpope/vim-fugitive/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/vim-surround"]
+    type = "archive"
+    url = "https://github.com/tpope/vim-surround/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/vim-commentary"]
+    type = "archive"
+    url = "https://github.com/tpope/vim-commentary/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/vim-gitgutter"]
+    type = "archive"
+    url = "https://github.com/airblade/vim-gitgutter/archive/refs/heads/main.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/nerdtree"]
+    type = "archive"
+    url = "https://github.com/preservim/nerdtree/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/delimitmate"]
+    type = "archive"
+    url = "https://github.com/Raimondi/delimitMate/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/vim-markdown"]
+    type = "archive"
+    url = "https://github.com/preservim/vim-markdown/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"
+
+[".vim/pack/plugins/start/fzf.vim"]
+    type = "archive"
+    url = "https://github.com/junegunn/fzf.vim/archive/refs/heads/master.tar.gz"
+    stripComponents = 1
+    refreshPeriod = "168h"

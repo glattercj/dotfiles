@@ -1,0 +1,97 @@
+# Packages installed on every machine. Edit a list and run `dot apply`:
+# the install step reruns only when this file changes.
+packages:
+  # macOS (Homebrew)
+  brew:
+    - bat
+    - eza
+    - fd
+    - fzf
+    - gh
+    - git
+    - git-delta
+    - htop
+    - jq
+    - ripgrep
+    - tmux
+    - tree
+    - vim
+    - zoxide
+  cask:
+    - font-jetbrains-mono
+    - ghostty
+    - tigervnc-viewer
+
+  # Debian / Ubuntu
+  apt:
+    - bat
+    - curl
+    - eza
+    - fd-find
+    - fzf
+    - gh
+    - git
+    - git-delta
+    - htop
+    - jq
+    - openssh-client
+    - ripgrep
+    - tmux
+    - tree
+    - unzip
+    - vim
+    - zoxide
+    - zsh
+  apt_desktop:
+    - fonts-jetbrains-mono
+    - wl-clipboard
+    - xclip
+
+  # Fedora / RHEL
+  dnf:
+    - bat
+    - curl
+    - fd-find
+    - fzf
+    - gh
+    - git
+    - git-delta
+    - htop
+    - jq
+    - openssh-clients
+    - ripgrep
+    - tmux
+    - tree
+    - unzip
+    - vim-enhanced
+    - zoxide
+    - zsh
+  dnf_desktop:
+    - jetbrains-mono-fonts
+    - wl-clipboard
+    - xclip
+
+  # Arch
+  pacman:
+    - bat
+    - curl
+    - eza
+    - fd
+    - fzf
+    - git
+    - git-delta
+    - github-cli
+    - htop
+    - jq
+    - openssh
+    - ripgrep
+    - tmux
+    - tree
+    - unzip
+    - vim
+    - zoxide
+    - zsh
+  pacman_desktop:
+    - ttf-jetbrains-mono
+    - wl-clipboard
+    - xclip

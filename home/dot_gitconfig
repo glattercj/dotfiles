@@ -1,0 +1,145 @@
+# Managed by chezmoi. Your name, email and anything machine-specific belong
+# in ~/.gitconfig.local, which is included at the bottom and never committed.
+
+[alias]
+    a    = commit --amend
+    br   = branch
+    c    = commit
+    ca   = !git add -A && git commit                 # commit all changes
+    co   = checkout
+    sw   = switch
+
+    # Merge GitHub pull request on top of the current branch or,
+    # if a branch name is specified, on top of the specified branch
+
+    mpr = "!f() { \
+        declare currentBranch=\"$(git symbolic-ref --short HEAD)\"; \
+        declare branch=\"${2:-$currentBranch}\"; \
+        if [ $(printf \"%s\" \"$1\" | grep '^[0-9]\\+$' > /dev/null; printf $?) -eq 0 ]; then \
+            git fetch origin refs/pull/$1/head:pr/$1 && \
+            git checkout -B $branch && \
+            git rebase $branch pr/$1 && \
+            git checkout -B $branch && \
+            git merge pr/$1 && \
+            git branch -D pr/$1 && \
+            git commit --amend -m \"$(git log -1 --pretty=%B)\n\nClose #$1\"; \
+        fi \
+    }; f"
+
+    cp   = cherry-pick
+    d    = diff
+    dc   = diff --cached
+    f    = fetch --all --prune
+    g    = log --graph --pretty=custom               # graph
+    l    = log --pretty=custom                       # one line per commit
+    lc   = shortlog --summary --numbered             # list contributors
+    s    = status --short --branch
+    ulc  = reset --soft HEAD~1                       # undo last commit, keep changes
+    rlc  = reset --hard HEAD~1                       # remove last commit entirely
+    hist = log --pretty=format:\"%h %ad | %s%d [%an]\" --graph --date=short
+    recent = branch --sort=-committerdate --format='%(committerdate:relative)%09%(refname:short)'
+
+    # Commit the working tree to a new branch named $1, then come back.
+    save = "!f() { \
+        prev=$(git symbolic-ref --short HEAD) && \
+        git switch -c \"$1\" && git commit -am \"$1\" && git switch \"$prev\"; \
+    }; f"
+
+    # Find commits by source code / by commit message.
+    cc = "!f() { git log --pretty=custom --decorate --date=short -S\"$1\"; }; f"
+    cm = "!f() { git log --pretty=custom --decorate --date=short --grep=\"$1\"; }; f"
+
+    # Credit an author on the latest commit: git credit "Name" email
+    credit = "!f() { \
+        if [ -n \"$1\" ] && [ -n \"$2\" ]; then \
+            git commit --amend --author \"$1 <$2>\" -C HEAD; \
+        fi; \
+    }; f"
+
+    # List remote branches (default remote: origin).
+    lrb = "!f() { git ls-remote --heads \"${1:-origin}\"; }; f"
+
+    # Move a tag to the latest commit.
+    retag = "!f() { git tag -d \"$1\" >/dev/null 2>&1; git tag \"$1\"; }; f"
+
+[core]
+    abbrev = 12
+    autocrlf = false
+    editor = vim
+    # delta when it is installed, plain less otherwise
+    pager = "if command -v delta >/dev/null 2>&1; then delta; else less -FRX; fi"
+
+[interactive]
+    diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
+
+[delta]
+    syntax-theme = Monokai Extended
+    dark = true
+    navigate = true
+    line-numbers = true
+    hyperlinks = false
+
+[init]
+    defaultBranch = main
+
+[pull]
+    rebase = false
+
+[push]
+    followTags = true
+    autoSetupRemote = true
+
+[fetch]
+    prune = true
+
+[merge]
+    tool = vimdiff
+    conflictStyle = zdiff3
+
+[diff]
+    algorithm = histogram
+    colorMoved = default
+    renames = true
+
+[diff "bin"]
+    textconv = hexdump -v -C
+
+[rerere]
+    enabled = true
+
+[branch]
+    sort = -committerdate
+
+[tag]
+    sort = version:refname
+
+[column]
+    ui = auto
+
+[commit]
+    verbose = true
+
+[help]
+    autocorrect = prompt
+
+[pretty]
+    custom = "%C(magenta)%h%C(red)%d %C(yellow)%ar %C(green)%s %C(yellow)(%an)"
+
+[color "branch"]
+    current = green bold
+    local = green
+    remote = yellow
+
+[color "status"]
+    added = green
+    changed = yellow
+    untracked = red
+
+[filter "lfs"]
+    required = true
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge --skip -- %f
+    process = git-lfs filter-process --skip
+
+[include]
+    path = ~/.gitconfig.local

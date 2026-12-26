@@ -1,0 +1,11 @@
+# Readline (bash, python, psql and other line-editing programs)
+
+set bell-style none
+set completion-ignore-case on
+set show-all-if-ambiguous off
+set colored-stats on
+set mark-symlinked-directories on
+
+# Up/Down search history for what has been typed so far
+"\e[A": history-search-backward
+"\e[B": history-search-forward
