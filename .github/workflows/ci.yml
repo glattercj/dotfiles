@@ -12,7 +12,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: |
           shellcheck -x install.sh scripts/*.sh tests/*.sh \
@@ -34,14 +34,14 @@ jobs:
       matrix:
         mode: [root, user]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install twice in a container
         run: tests/linux.sh ubuntu:24.04 ${{ matrix.mode }}
 
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install twice
         env:
           DOTFILES_REPO: file://${{ github.workspace }}
